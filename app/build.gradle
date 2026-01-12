@@ -1,0 +1,133 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ============================================================================
+// Ray Optics Release Configuration
+// ============================================================================
+// Change this to update the bundled Ray Optics version
+def rayOpticsVersion = "5.2.0"
+def rayOpticsReleaseUrl = "https://github.com/ricktu288/ray-optics/releases/download/v${rayOpticsVersion}/website-build.zip"
+def rayOpticsDownloadDir = file("${buildDir}/ray-optics-download")
+def rayOpticsAssetsDir = file("src/main/assets/www")
+
+// Task: Download Ray Optics release
+tasks.register('downloadRayOptics') {
+    description = 'Downloads Ray Optics pre-built release from GitHub'
+    group = 'build setup'
+    
+    def zipFile = file("${rayOpticsDownloadDir}/website-build-v${rayOpticsVersion}.zip")
+    
+    outputs.file(zipFile)
+    
+    doLast {
+        if (!zipFile.exists()) {
+            println "Downloading Ray Optics v${rayOpticsVersion} from GitHub..."
+            println "URL: ${rayOpticsReleaseUrl}"
+            rayOpticsDownloadDir.mkdirs()
+            
+            // Download using ant.get which handles redirects properly
+            ant.get(
+                src: rayOpticsReleaseUrl,
+                dest: zipFile,
+                skipexisting: 'false',
+                verbose: 'true'
+            )
+            println "Downloaded to: ${zipFile}"
+        } else {
+            println "Ray Optics v${rayOpticsVersion} already downloaded"
+        }
+    }
+}
+
+// Task: Extract Ray Optics to assets folder
+tasks.register('extractRayOptics', Copy) {
+    description = 'Extracts Ray Optics release to assets/www folder'
+    group = 'build setup'
+    
+    dependsOn downloadRayOptics
+    
+    def zipFile = file("${rayOpticsDownloadDir}/website-build-v${rayOpticsVersion}.zip")
+    
+    from zipTree(zipFile)
+    into rayOpticsAssetsDir
+    
+    // Only run if assets don't exist or zip is newer
+    outputs.dir(rayOpticsAssetsDir)
+    
+    doFirst {
+        // Clean existing assets
+        if (rayOpticsAssetsDir.exists()) {
+            println "Cleaning existing assets..."
+            delete rayOpticsAssetsDir
+        }
+        rayOpticsAssetsDir.mkdirs()
+    }
+    
+    doLast {
+        println "Extracted Ray Optics to: ${rayOpticsAssetsDir}"
+    }
+}
+
+// Task: Clean downloaded Ray Optics files
+tasks.register('cleanRayOptics', Delete) {
+    description = 'Removes downloaded Ray Optics files and extracted assets'
+    group = 'build setup'
+    
+    delete rayOpticsDownloadDir
+    delete rayOpticsAssetsDir
+}
+
+// Make sure assets are extracted before building
+tasks.configureEach { task ->
+    if (task.name.startsWith('merge') && task.name.contains('Assets')) {
+        task.dependsOn extractRayOptics
+    }
+}
+
+// Also ensure preBuild depends on extractRayOptics
+preBuild.dependsOn extractRayOptics
+
+android {
+    namespace 'app.phydemo.rayopticsgallery'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.phydemo.rayopticsgallery"
+        // Support Android 5.0 (API 21) and above for old devices
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // Include assets from www folder
+    sourceSets {
+        main {
+            assets.srcDirs = ['src/main/assets']
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.webkit:webkit:1.8.0'
+    implementation 'com.google.android.material:material:1.10.0'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Base application theme for fullscreen -->
+  <style name="Theme.RayOpticsGallery" parent="Theme.AppCompat.Light.NoActionBar">
+    <item name="colorPrimary">#1976D2</item>
+    <item name="colorPrimaryDark">#1565C0</item>
+    <item name="colorAccent">#2196F3</item>
+    <item name="android:windowBackground">@android:color/black</item>
+  </style>
+
+  <!-- Fullscreen theme for the main activity -->
+  <style name="Theme.RayOpticsGallery.Fullscreen" parent="Theme.RayOpticsGallery">
+    <item name="android:windowFullscreen">true</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowContentOverlay">@null</item>
+    <item name="windowActionBar">false</item>
+    <item name="windowNoTitle">true</item>
+  </style>
+</resources>
